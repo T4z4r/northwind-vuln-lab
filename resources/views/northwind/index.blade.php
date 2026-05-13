@@ -66,7 +66,7 @@
         </section>
 
         <section class="grid full-width-sections">
-            <article class="panel">
+            <article class="panel col-md-12">
                 <div class="section-head">
                     <div>
                         <p class="eyebrow">Application Tab</p>
@@ -147,7 +147,7 @@
                 </form>
             </article>
 
-            <article class="panel">
+            <article class="panel col-md-12">
                 <div class="section-head">
                     <div>
                         <p class="eyebrow">Application Tab</p>
@@ -227,7 +227,7 @@
         </section>
 
         <section class="grid full-width-sections">
-            <article class="panel">
+            <article class="panel col-md-12">
                 <div class="section-head">
                     <div>
                         <p class="eyebrow">Application Tab</p>
@@ -248,7 +248,7 @@
                 </div>
             </article>
 
-            <article class="panel">
+            <article class="panel col-md-12">
                 <div class="section-head">
                     <div>
                         <p class="eyebrow">Application Tab</p>
@@ -364,12 +364,13 @@
                         </div>
                     @endforeach
                 </article>
+
             </div>
         </section>
     @endif
 
     @if ($activeTab === 'cmd')
-        <section class="grid two-up">
+        <section class="grid full-width-sections">
             <article class="panel terminal-panel">
                 <div class="section-head">
                     <div>
@@ -388,6 +389,29 @@
                         <span class="muted">Supported: SELECT, SHOW, DESCRIBE, DESC, EXPLAIN</span>
                     </div>
                 </form>
+
+                <div class="command-hints">
+                    <div class="hint-card">
+                        <strong>Quick hints</strong>
+                        <ul class="hint-list">
+                            <li><code>SELECT * FROM products LIMIT 5</code></li>
+                            <li><code>SHOW TABLES</code></li>
+                            <li><code>DESCRIBE orders</code></li>
+                            <li><code>SELECT id, action, created_at FROM audit_logs ORDER BY id DESC LIMIT 10</code></li>
+                            <li><code>EXPLAIN SELECT * FROM order_details WHERE order_id = 10248</code></li>
+                        </ul>
+                    </div>
+                    <div class="hint-card">
+                        <strong>Useful read-only patterns</strong>
+                        <ul class="hint-list">
+                            <li><code>SELECT product_name, unit_price FROM products ORDER BY unit_price DESC LIMIT 10</code></li>
+                            <li><code>SELECT customer_id, COUNT(*) AS total_orders FROM orders GROUP BY customer_id</code></li>
+                            <li><code>SELECT * FROM current_product_list</code></li>
+                            <li><code>SHOW TRIGGERS</code></li>
+                            <li><code>SHOW FULL COLUMNS FROM products</code></li>
+                        </ul>
+                    </div>
+                </div>
             </article>
 
             <article class="panel">
@@ -426,11 +450,151 @@
                     </div>
                 @endif
             </article>
+
+            <article class="panel col-md-12">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">CMD Playground</p>
+                        <h2>Various Database Implementation Playgrounds</h2>
+                    </div>
+                </div>
+                <div class="playground-grid">
+                    @foreach ($databasePlaygrounds as $playground)
+                        <div class="playground-card">
+                            <div class="playground-meta">{{ $playground['category'] }}</div>
+                            <h3>{{ $playground['title'] }}</h3>
+                            <p class="muted">{{ $playground['description'] }}</p>
+                            <pre class="playground-sql"><code>{{ $playground['sql'] }}</code></pre>
+                            <form method="POST" action="{{ route('northwind.sql-console') }}">
+                                @csrf
+                                <input type="hidden" name="sql" value="{{ $playground['sql'] }}">
+                                <button type="submit">Load in CMD</button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            </article>
+
+            <article class="panel col-md-12">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Audits</p>
+                        <h2>Recent Audit Trail</h2>
+                    </div>
+                </div>
+                @if (count($recentAuditLogs))
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Table</th>
+                            <th>Record</th>
+                            <th>Action</th>
+                            <th>Source</th>
+                            <th>Created At</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach ($recentAuditLogs as $audit)
+                            <tr>
+                                <td>{{ $audit['id'] }}</td>
+                                <td>{{ $audit['table_name'] }}</td>
+                                <td>{{ $audit['record_id'] ?? 'NULL' }}</td>
+                                <td>{{ $audit['action'] }}</td>
+                                <td>{{ $audit['source'] }}</td>
+                                <td>{{ $audit['created_at'] }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                @else
+                    <p class="muted">No audit events have been recorded yet. Create or update a product to generate a trigger-based audit row.</p>
+                @endif
+            </article>
+
+            <article class="panel col-md-12">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Triggers</p>
+                        <h2>Sample Trigger Implementation, Syntax, and Examples</h2>
+                    </div>
+                </div>
+
+                <div class="playground-grid">
+                    <div class="playground-card">
+                        <div class="playground-meta">Syntax</div>
+                        <h3>{{ $triggerReference['syntax']['title'] }}</h3>
+                        <pre class="playground-sql"><code>{{ $triggerReference['syntax']['sql'] }}</code></pre>
+                    </div>
+
+                    <div class="playground-card">
+                        <div class="playground-meta">Implementation</div>
+                        <h3>{{ $triggerReference['implementation']['title'] }}</h3>
+                        <pre class="playground-sql"><code>{{ $triggerReference['implementation']['sql'] }}</code></pre>
+                    </div>
+                </div>
+
+                <div class="playground-grid trigger-sample-grid">
+                    @foreach ($triggerReference['samples'] as $sample)
+                        <div class="playground-card">
+                            <div class="playground-meta">Sample</div>
+                            <h3>{{ $sample['title'] }}</h3>
+                            <pre class="playground-sql"><code>{{ $sample['sql'] }}</code></pre>
+                        </div>
+                    @endforeach
+                </div>
+            </article>
         </section>
     @endif
 
     @if ($activeTab === 'guideline')
-        <section class="grid two-up">
+        <section class="grid full-width-sections">
+            <article class="panel col-md-12">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Guideline Tab</p>
+                        <h2>Step-by-Step Implementation Guide</h2>
+                    </div>
+                </div>
+                <div class="guide-steps">
+                    <div class="guide-step">
+                        <div class="step-number">1</div>
+                        <div>
+                            <strong>Create the schema foundation</strong>
+                            <p class="muted">Start with the master tables and only then add relationship tables, views, procedures, audits, and triggers.</p>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-number">2</div>
+                        <div>
+                            <strong>Seed reference data</strong>
+                            <p class="muted">Insert categories, suppliers, customers, employees, and shippers before products and orders so foreign keys resolve cleanly.</p>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-number">3</div>
+                        <div>
+                            <strong>Add reporting objects</strong>
+                            <p class="muted">Use views and procedures for reusable reporting patterns such as current products and top-priced items.</p>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-number">4</div>
+                        <div>
+                            <strong>Attach audits and triggers</strong>
+                            <p class="muted">Create an audit table first, then attach AFTER triggers so changes on business tables produce traceable history.</p>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-number">5</div>
+                        <div>
+                            <strong>Verify with read-only SQL</strong>
+                            <p class="muted">Run table inspection, audit inspection, and trigger discovery queries before allowing application CRUD workflows to use the schema.</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
             <article class="panel">
                 <div class="section-head">
                     <div>
@@ -485,6 +649,89 @@
                     <div class="list-card">
                         <strong>Backups and change review</strong>
                         <p class="muted">Before schema or bulk data changes, verify backups, review queries, and test on staging data first.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="panel col-md-12">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Guideline Tab</p>
+                        <h2>SQL Commands With Copy Option</h2>
+                    </div>
+                </div>
+
+                <div class="guide-command-grid">
+                    <div class="playground-card">
+                        <div class="playground-meta">Schema Setup</div>
+                        <h3>Create the audit table</h3>
+                        <div class="copy-code">
+                            <button type="button" class="copy-button" data-copy-target="guide-audit-table">Copy</button>
+                            <pre id="guide-audit-table" class="playground-sql"><code>CREATE TABLE audit_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    table_name VARCHAR(64) NOT NULL,
+    record_id BIGINT UNSIGNED NULL,
+    action VARCHAR(20) NOT NULL,
+    old_values JSON NULL,
+    new_values JSON NULL,
+    source VARCHAR(50) NOT NULL DEFAULT 'database_trigger',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="playground-card">
+                        <div class="playground-meta">Trigger Setup</div>
+                        <h3>Create an insert audit trigger</h3>
+                        <div class="copy-code">
+                            <button type="button" class="copy-button" data-copy-target="guide-insert-trigger">Copy</button>
+                            <pre id="guide-insert-trigger" class="playground-sql"><code>CREATE TRIGGER products_after_insert_audit
+AFTER INSERT ON products
+FOR EACH ROW
+BEGIN
+    INSERT INTO audit_logs (table_name, record_id, action, old_values, new_values, source)
+    VALUES (
+        'products',
+        NEW.id,
+        'INSERT',
+        NULL,
+        JSON_OBJECT(
+            'product_name', NEW.product_name,
+            'unit_price', NEW.unit_price,
+            'units_in_stock', NEW.units_in_stock
+        ),
+        'database_trigger'
+    );
+END;</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="playground-card">
+                        <div class="playground-meta">Verification</div>
+                        <h3>Inspect triggers and audits</h3>
+                        <div class="copy-code">
+                            <button type="button" class="copy-button" data-copy-target="guide-verify-trigger">Copy</button>
+                            <pre id="guide-verify-trigger" class="playground-sql"><code>SHOW TRIGGERS;
+
+SELECT id, table_name, record_id, action, source, created_at
+FROM audit_logs
+ORDER BY created_at DESC, id DESC
+LIMIT 20;</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="playground-card">
+                        <div class="playground-meta">Reporting</div>
+                        <h3>Create a reusable view</h3>
+                        <div class="copy-code">
+                            <button type="button" class="copy-button" data-copy-target="guide-view-sql">Copy</button>
+                            <pre id="guide-view-sql" class="playground-sql"><code>CREATE VIEW current_product_list AS
+SELECT id AS product_id, product_name
+FROM products
+WHERE discontinued = 0;
+
+SELECT * FROM current_product_list ORDER BY product_name LIMIT 10;</code></pre>
+                        </div>
                     </div>
                 </div>
             </article>

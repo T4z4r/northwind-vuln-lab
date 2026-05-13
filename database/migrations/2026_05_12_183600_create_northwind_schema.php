@@ -125,6 +125,20 @@ return new class extends Migration
             $table->primary(['order_id', 'product_id']);
         });
 
+        Schema::create('audit_logs', function (Blueprint $table) {
+            $table->id();
+            $table->string('table_name', 64);
+            $table->unsignedBigInteger('record_id')->nullable();
+            $table->string('action', 20);
+            $table->json('old_values')->nullable();
+            $table->json('new_values')->nullable();
+            $table->string('source', 50)->default('database_trigger');
+            $table->timestamp('created_at')->useCurrent();
+
+            $table->index(['table_name', 'record_id']);
+            $table->index('action');
+        });
+
         if (DB::getDriverName() === 'mysql') {
             // Keep the Northwind helper objects, but with portable names for app code.
             DB::unprepared('DROP VIEW IF EXISTS current_product_list');
@@ -145,16 +159,103 @@ return new class extends Migration
                     LIMIT 10;
                 END
             ');
+
+            DB::unprepared('DROP TRIGGER IF EXISTS products_after_insert_audit');
+            DB::unprepared('DROP TRIGGER IF EXISTS products_after_update_audit');
+            DB::unprepared('DROP TRIGGER IF EXISTS products_after_delete_audit');
+
+            DB::unprepared('
+                CREATE TRIGGER products_after_insert_audit
+                AFTER INSERT ON products
+                FOR EACH ROW
+                BEGIN
+                    INSERT INTO audit_logs (table_name, record_id, action, old_values, new_values, source)
+                    VALUES (
+                        "products",
+                        NEW.id,
+                        "INSERT",
+                        NULL,
+                        JSON_OBJECT(
+                            "product_name", NEW.product_name,
+                            "supplier_id", NEW.supplier_id,
+                            "category_id", NEW.category_id,
+                            "unit_price", NEW.unit_price,
+                            "units_in_stock", NEW.units_in_stock,
+                            "discontinued", NEW.discontinued
+                        ),
+                        "database_trigger"
+                    );
+                END
+            ');
+
+            DB::unprepared('
+                CREATE TRIGGER products_after_update_audit
+                AFTER UPDATE ON products
+                FOR EACH ROW
+                BEGIN
+                    INSERT INTO audit_logs (table_name, record_id, action, old_values, new_values, source)
+                    VALUES (
+                        "products",
+                        NEW.id,
+                        "UPDATE",
+                        JSON_OBJECT(
+                            "product_name", OLD.product_name,
+                            "supplier_id", OLD.supplier_id,
+                            "category_id", OLD.category_id,
+                            "unit_price", OLD.unit_price,
+                            "units_in_stock", OLD.units_in_stock,
+                            "discontinued", OLD.discontinued
+                        ),
+                        JSON_OBJECT(
+                            "product_name", NEW.product_name,
+                            "supplier_id", NEW.supplier_id,
+                            "category_id", NEW.category_id,
+                            "unit_price", NEW.unit_price,
+                            "units_in_stock", NEW.units_in_stock,
+                            "discontinued", NEW.discontinued
+                        ),
+                        "database_trigger"
+                    );
+                END
+            ');
+
+            DB::unprepared('
+                CREATE TRIGGER products_after_delete_audit
+                AFTER DELETE ON products
+                FOR EACH ROW
+                BEGIN
+                    INSERT INTO audit_logs (table_name, record_id, action, old_values, new_values, source)
+                    VALUES (
+                        "products",
+                        OLD.id,
+                        "DELETE",
+                        JSON_OBJECT(
+                            "product_name", OLD.product_name,
+                            "supplier_id", OLD.supplier_id,
+                            "category_id", OLD.category_id,
+                            "unit_price", OLD.unit_price,
+                            "units_in_stock", OLD.units_in_stock,
+                            "discontinued", OLD.discontinued
+                        ),
+                        NULL,
+                        "database_trigger"
+                    );
+                END
+            ');
         }
     }
 
     public function down(): void
     {
         if (DB::getDriverName() === 'mysql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS products_after_insert_audit');
+            DB::unprepared('DROP TRIGGER IF EXISTS products_after_update_audit');
+            DB::unprepared('DROP TRIGGER IF EXISTS products_after_delete_audit');
             DB::unprepared('DROP VIEW IF EXISTS current_product_list');
             DB::unprepared('DROP PROCEDURE IF EXISTS ten_most_expensive_products');
         }
 
+        Schema::dropIfExists('audit_logs');
         Schema::dropIfExists('order_details');
         Schema::dropIfExists('orders');
         Schema::dropIfExists('products');

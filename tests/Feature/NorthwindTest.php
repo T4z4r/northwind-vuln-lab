@@ -52,6 +52,12 @@ class NorthwindTest extends TestCase
         $this->assertDatabaseHas('products', [
             'product_name' => 'Lab Syrup',
         ]);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'table_name' => 'products',
+            'action' => 'INSERT',
+            'source' => 'database_trigger',
+        ]);
     }
 
     public function test_sql_console_blocks_write_queries(): void
@@ -66,5 +72,30 @@ class NorthwindTest extends TestCase
 
         $this->get('/?tab=cmd')
             ->assertSee('read-only');
+    }
+
+    public function test_cmd_tab_shows_playground_cards_and_audit_section(): void
+    {
+        $this->seed(NorthwindSeeder::class);
+
+        $this->get('/?tab=cmd')
+            ->assertOk()
+            ->assertSee('Various Database Implementation Playgrounds')
+            ->assertSee('Trigger Inspection Playground')
+            ->assertSee('Recent Audit Trail')
+            ->assertSee('Sample Trigger Implementation, Syntax, and Examples')
+            ->assertSee('Generic MySQL Trigger Syntax');
+    }
+
+    public function test_guideline_tab_shows_step_by_step_sql_reference(): void
+    {
+        $this->seed(NorthwindSeeder::class);
+
+        $this->get('/?tab=guideline')
+            ->assertOk()
+            ->assertSee('Step-by-Step Implementation Guide')
+            ->assertSee('SQL Commands With Copy Option')
+            ->assertSee('Create the audit table')
+            ->assertSee('Create an insert audit trigger');
     }
 }
